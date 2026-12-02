@@ -32,11 +32,11 @@ export const logService = {
   getTeamLeaderLogs: () => api.get('/logs/my-logs'), // ✅ matches your backend
   getLogById: (id) => api.get(`/logs/${id}`),
   deleteLog: (id) => api.delete(`/logs/${id}`),
-  submitLog: (id) => api.put(`/logs/${id}/submit`),
+  submitLog: (id) => api.patch(`/logs/${id}/submit`),
   
   // Manager endpoints
   getAllLogs: (filters) => api.get('/logs', { params: filters }),
-  approveLog: (id) => api.put(`/logs/${id}/approve`),
+  approveLog: (id) => api.patch(`/logs/${id}/approve`),
   exportLogToPdf: (id) => api.get(`/logs/${id}/export-pdf`, { responseType: 'blob' }),
 
   
@@ -65,7 +65,6 @@ export const employeeService = {
 };
 
 // File upload service
-// File upload service
 export const fileService = {
   uploadPhoto: (logId, formData) =>
     api.post(`uploads/${logId}/photos`, formData, {
@@ -77,8 +76,9 @@ export const fileService = {
       headers: { 'Content-Type': 'multipart/form-data' },
     }),
 
-  deleteFile: (fileId) =>
-    api.delete(`uploads/files/${fileId}`),
+  // fileType: 'photos' | 'documents'
+  deleteFile: (logId, fileType, fileId) =>
+    api.delete(`uploads/${logId}/${fileType}/${fileId}`),
 };
 
 // Notification service

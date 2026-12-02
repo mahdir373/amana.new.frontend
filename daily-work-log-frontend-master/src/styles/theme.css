@@ -1,0 +1,494 @@
+/* =========================================================
+   Amana – ערכת עיצוב
+   צבע המותג (אדום מהלוגו) כהה מעט כדי לעמוד בניגודיות WCAG AA על לבן.
+   ========================================================= */
+
+:root {
+  --brand: #c62828;
+  --brand-hover: #a51f1f;
+  --brand-soft: #fdecea;
+  --ink: #1f2933;
+  --muted: #5f6b7a;          /* ניגודיות 5.4:1 על לבן */
+  --surface: #ffffff;
+  --page-bg: #f4f6f9;
+  --border: #e3e7ee;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 2px 8px rgba(16, 24, 40, 0.06);
+  --focus: 0 0 0 3px rgba(198, 40, 40, 0.35);
+
+  --bs-primary: var(--brand);
+  --bs-primary-rgb: 198, 40, 40;
+  --bs-link-color: var(--brand);
+  --bs-link-color-rgb: 198, 40, 40;
+  --bs-link-hover-color: var(--brand-hover);
+  --bs-body-color: var(--ink);
+  --bs-secondary-color: var(--muted);
+  --bs-border-radius: 10px;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  font-family: 'Heebo', 'Assistant', 'Segoe UI', Arial, sans-serif;
+  background: var(--page-bg);
+  color: var(--ink);
+  line-height: 1.6;
+}
+
+.text-muted {
+  color: var(--muted) !important;
+}
+
+/* ---------- כפתורים ---------- */
+.btn {
+  border-radius: 10px;
+  font-weight: 500;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.btn-sm {
+  min-height: 34px;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--brand);
+  --bs-btn-border-color: var(--brand);
+  --bs-btn-hover-bg: var(--brand-hover);
+  --bs-btn-hover-border-color: var(--brand-hover);
+  --bs-btn-active-bg: var(--brand-hover);
+  --bs-btn-active-border-color: var(--brand-hover);
+  --bs-btn-disabled-bg: var(--brand);
+  --bs-btn-disabled-border-color: var(--brand);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--brand);
+  --bs-btn-border-color: var(--brand);
+  --bs-btn-hover-bg: var(--brand);
+  --bs-btn-hover-border-color: var(--brand);
+  --bs-btn-active-bg: var(--brand-hover);
+  --bs-btn-active-border-color: var(--brand-hover);
+}
+
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+}
+
+/* ---------- פוקוס מקלדת ברור ---------- */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus) !important;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--brand);
+  box-shadow: var(--focus);
+}
+
+.form-label {
+  font-weight: 500;
+  margin-bottom: 0.35rem;
+}
+
+.form-control,
+.form-select {
+  min-height: 42px;
+  border-color: #cfd6e0;
+}
+
+.required-mark {
+  color: var(--brand);
+  margin-inline-start: 2px;
+}
+
+/* ---------- דילוג לתוכן ---------- */
+.skip-link {
+  position: absolute;
+  inset-inline-start: 1rem;
+  top: -60px;
+  z-index: 2000;
+  background: var(--ink);
+  color: #fff;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  text-decoration: none;
+  transition: top 0.15s;
+}
+
+.skip-link:focus {
+  top: 1rem;
+  color: #fff;
+}
+
+/* ---------- סרגל עליון ---------- */
+.app-navbar {
+  background: var(--surface);
+  border-bottom: 3px solid var(--brand);
+  box-shadow: var(--shadow);
+}
+
+.app-navbar .nav-link {
+  color: var(--ink);
+  font-weight: 500;
+  border-radius: 8px;
+  padding: 0.5rem 0.85rem !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.app-navbar .nav-link:hover {
+  background: var(--page-bg);
+}
+
+.app-navbar .nav-link.active {
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.app-navbar .dropdown-menu {
+  border-radius: 12px;
+  border-color: var(--border);
+  box-shadow: var(--shadow);
+  min-width: 280px;
+}
+
+.notification-item {
+  white-space: normal;
+  font-size: 0.92rem;
+}
+
+/* ---------- כותרת עמוד ---------- */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.page-title {
+  font-size: 1.65rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.page-subtitle {
+  color: var(--muted);
+  margin: 0.25rem 0 0;
+}
+
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* ---------- כרטיסים ---------- */
+.card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.card-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.9rem 1.25rem;
+  border-radius: var(--radius) var(--radius) 0 0 !important;
+}
+
+.card-header h2,
+.card-header h5 {
+  font-size: 1.08rem;
+  font-weight: 600;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ---------- טבלאות ---------- */
+.table {
+  margin-bottom: 0;
+  vertical-align: middle;
+}
+
+.table thead th {
+  background: #f8fafc;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.88rem;
+  border-bottom-width: 1px;
+  white-space: nowrap;
+}
+
+.table td {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.table .actions-cell {
+  white-space: nowrap;
+}
+
+.table .actions-cell .btn + .btn {
+  margin-inline-start: 0.35rem;
+}
+
+.description-preview {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.status-badge {
+  font-weight: 500;
+  padding: 0.4em 0.7em;
+  border-radius: 999px;
+}
+
+/* ---------- מצבי טעינה / ריק ---------- */
+.state-box {
+  text-align: center;
+  padding: 2.5rem 1rem;
+}
+
+/* ---------- כרטיסי נתונים ---------- */
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1rem 1.1rem;
+  height: 100%;
+}
+
+.stat-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.stat-primary .stat-icon { background: var(--brand-soft); color: var(--brand); }
+.stat-success .stat-icon { background: #e7f6ec; color: #1e7b3c; }
+.stat-info .stat-icon { background: #e6f0fb; color: #1d5fa8; }
+.stat-warning .stat-icon { background: #fff4e0; color: #9a5b00; }
+
+.stat-value {
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.stat-label {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---------- סינון ---------- */
+.filter-chip {
+  background: var(--brand-soft);
+  color: var(--brand-hover);
+  border-radius: 999px;
+  padding: 0.2rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+.results-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+/* ---------- פרטי דוח ---------- */
+.detail-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem 1.5rem;
+  margin: 0;
+}
+
+.detail-list dt {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.88rem;
+}
+
+.detail-list dd {
+  margin: 0.15rem 0 0;
+  font-weight: 600;
+}
+
+.employee-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.employee-chips li {
+  background: var(--page-bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.75rem;
+}
+
+.photo-tile {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--page-bg);
+}
+
+.photo-tile img {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-tile .tile-remove {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+}
+
+.photo-tile.is-new {
+  outline: 2px dashed var(--brand);
+  outline-offset: -2px;
+}
+
+.doc-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.doc-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.doc-list li:last-child {
+  border-bottom: 0;
+}
+
+.pre-wrap {
+  white-space: pre-wrap;
+}
+
+/* ---------- טופס ---------- */
+.form-section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 1.5rem 0 0.75rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.form-section-title:first-child {
+  margin-top: 0;
+}
+
+.sticky-actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 0.85rem 0;
+  margin-top: 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  z-index: 5;
+}
+
+.react-datepicker-wrapper {
+  width: 100%;
+}
+
+/* ---------- התחברות ---------- */
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: linear-gradient(160deg, #fff 0%, var(--page-bg) 55%, var(--brand-soft) 100%);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+}
+
+/* ---------- כותרת תחתונה ---------- */
+.app-footer {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---------- מובייל ---------- */
+@media (max-width: 576px) {
+  .page-title {
+    font-size: 1.35rem;
+  }
+
+  .page-actions,
+  .page-actions .btn {
+    width: 100%;
+  }
+
+  .sticky-actions .btn {
+    flex: 1;
+  }
+}
+
+/* ---------- הפחתת תנועה ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

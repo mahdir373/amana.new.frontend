@@ -1,112 +1,108 @@
 import React, { useState } from 'react';
-import { Container, Row, Col, Form, Button, Card, Alert } from 'react-bootstrap';
+import { Form, Button, Card, Alert, InputGroup } from 'react-bootstrap';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
+import { FaEye, FaEyeSlash } from 'react-icons/fa';
 import { useAuth } from '../../context/AuthContext';
-import { toast } from 'react-toastify';
 
 const Login = () => {
   const { login } = useAuth();
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   const validationSchema = Yup.object({
-    email: Yup.string().required('שדה חובה'),
-    password: Yup.string().required('שדה חובה')
+    email: Yup.string().required('יש להזין אימייל'),
+    password: Yup.string().required('יש להזין סיסמה'),
   });
-
-  const initialValues = {
-    email: '',
-    password: ''
-  };
 
   const handleSubmit = async (values, { setSubmitting }) => {
     setError('');
     try {
-      const result = await login(values);
+      const result = await login({ ...values, email: values.email.trim() });
       if (!result.success) {
-        setError(result.message);
-        toast.error(result.message);
+        setError(
+          result.message === 'Login failed. Please try again.'
+            ? 'ההתחברות נכשלה. בדוק את הפרטים ונסה שוב.'
+            : result.message
+        );
       }
     } catch (err) {
       setError('אירעה שגיאה, נסה שוב.');
-      toast.error('ההתחברות נכשלה. נסה שוב.');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <Container
-      className="d-flex align-items-center justify-content-center"
-      style={{ minHeight: '100vh', direction: 'rtl', textAlign: 'right' }}
-    >
-      <Row className="w-100">
-        <Col md={5} className="mx-auto">
-          <Card className="shadow-sm p-4">
+    <main className="auth-page">
+      <Card className="auth-card shadow-sm">
+        <Card.Body className="p-4 p-md-5">
+          <div className="text-center mb-4">
+            <img src="/amana.png" alt="אמאנה מערכות" width="130" height="130" style={{ objectFit: 'contain' }} />
+            <h1 className="h3 fw-bold mt-3 mb-1">מערכת ניהול דוחות יומיים</h1>
+            <p className="text-muted mb-0">התחבר לחשבון שלך</p>
+          </div>
 
-            {/* 🔴 לוגו החברה באמצע */}
-            <div className="text-center mb-4">
-              <img
-                src="/amana.png"
-                alt="Company Logo"
-                style={{
-                  width: '150px',
-                  height: '150px',
-                  objectFit: 'contain'
-                }}
-              />
-            </div>
+          {error && (
+            <Alert variant="danger" role="alert">
+              {error}
+            </Alert>
+          )}
 
-            {/* כותרות */}
-            <div className="text-center mb-4">
-              <h2 className="fw-bold">מערכת ניהול דוחות יומיים</h2>
-              <p className="text-muted">התחבר לחשבון שלך</p>
-            </div>
+          <Formik initialValues={{ email: '', password: '' }} validationSchema={validationSchema} onSubmit={handleSubmit}>
+            {({ values, errors, touched, handleChange, handleBlur, handleSubmit, isSubmitting }) => (
+              <Form noValidate onSubmit={handleSubmit}>
+                <Form.Group className="mb-3" controlId="login-email">
+                  <Form.Label>אימייל</Form.Label>
+                  <Form.Control
+                    type="email"
+                    name="email"
+                    dir="ltr"
+                    autoComplete="username"
+                    inputMode="email"
+                    autoFocus
+                    value={values.email}
+                    onChange={handleChange}
+                    onBlur={handleBlur}
+                    isInvalid={Boolean(touched.email && errors.email)}
+                  />
+                  <Form.Control.Feedback type="invalid">{errors.email}</Form.Control.Feedback>
+                </Form.Group>
 
-            {error && <Alert variant="danger">{error}</Alert>}
-
-            <Formik initialValues={initialValues} validationSchema={validationSchema} onSubmit={handleSubmit}>
-              {({ values, errors, touched, handleChange, handleBlur, handleSubmit, isSubmitting }) => (
-                <Form onSubmit={handleSubmit}>
-                  
-                  <Form.Group className="mb-3">
-                    <Form.Label>אימייל</Form.Label>
+                <Form.Group className="mb-4" controlId="login-password">
+                  <Form.Label>סיסמה</Form.Label>
+                  <InputGroup hasValidation>
                     <Form.Control
-                      type="text"
-                      name="email"
-                      value={values.email}
-                      onChange={handleChange}
-                      onBlur={handleBlur}
-                      isInvalid={touched.email && errors.email}
-                    />
-                    <Form.Control.Feedback type="invalid">{errors.email}</Form.Control.Feedback>
-                  </Form.Group>
-
-                  <Form.Group className="mb-4">
-                    <Form.Label>סיסמה</Form.Label>
-                    <Form.Control
-                      type="password"
+                      type={showPassword ? 'text' : 'password'}
                       name="password"
+                      dir="ltr"
+                      autoComplete="current-password"
                       value={values.password}
                       onChange={handleChange}
                       onBlur={handleBlur}
-                      isInvalid={touched.password && errors.password}
+                      isInvalid={Boolean(touched.password && errors.password)}
                     />
+                    <Button
+                      variant="outline-secondary"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'הסתרת הסיסמה' : 'הצגת הסיסמה'}
+                      aria-pressed={showPassword}
+                    >
+                      {showPassword ? <FaEyeSlash aria-hidden="true" /> : <FaEye aria-hidden="true" />}
+                    </Button>
                     <Form.Control.Feedback type="invalid">{errors.password}</Form.Control.Feedback>
-                  </Form.Group>
+                  </InputGroup>
+                </Form.Group>
 
-                  <Button variant="primary" type="submit" disabled={isSubmitting} className="w-100 py-2">
-                    {isSubmitting ? 'מתחבר...' : 'התחבר'}
-                  </Button>
-
-                </Form>
-              )}
-            </Formik>
-
-          </Card>
-        </Col>
-      </Row>
-    </Container>
+                <Button variant="primary" type="submit" disabled={isSubmitting} className="w-100 py-2">
+                  {isSubmitting ? 'מתחבר...' : 'התחבר'}
+                </Button>
+              </Form>
+            )}
+          </Formik>
+        </Card.Body>
+      </Card>
+    </main>
   );
 };
 

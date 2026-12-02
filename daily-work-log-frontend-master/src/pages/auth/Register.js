@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Container, Row, Col, Form, Button, Card, Alert } from 'react-bootstrap';
+import { Form, Button, Card, Alert } from 'react-bootstrap';
+import { PageHeader } from '../../components/common/UiKit';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
 import { authService } from '../../services/apiService';
@@ -56,12 +57,10 @@ const Register = () => {
   };
 
   return (
-    <Container className="d-flex align-items-center justify-content-center" style={{ minHeight: '100vh' }} dir="rtl">
-      <Row className="w-100">
-        <Col md={6} className="mx-auto">
-          <Card className="shadow-sm">
-            <Card.Body className="p-5">
-              <h2 className="text-center mb-4">הוספת משתמש חדש</h2>
+    <div style={{ maxWidth: 560 }} className="mx-auto">
+      <PageHeader title="הוספת משתמש חדש" subtitle="יצירת חשבון לראש צוות או למנהל" />
+          <Card>
+            <Card.Body className="p-4">
 
               {error && <Alert variant="danger">{error}</Alert>}
 
@@ -79,8 +78,8 @@ const Register = () => {
                   handleSubmit,
                   isSubmitting,
                 }) => (
-                  <Form onSubmit={handleSubmit}>
-                    <Form.Group className="mb-3">
+                  <Form noValidate onSubmit={handleSubmit}>
+                    <Form.Group className="mb-3" controlId="reg-name">
                       <Form.Label>שם מלא</Form.Label>
                       <Form.Control
                         type="text"
@@ -88,44 +87,48 @@ const Register = () => {
                         value={values.fullName}
                         onChange={handleChange}
                         onBlur={handleBlur}
-                        isInvalid={touched.fullName && errors.fullName}
+                        isInvalid={Boolean(touched.fullName && errors.fullName)}
                       />
                       <Form.Control.Feedback type="invalid">
                         {errors.fullName}
                       </Form.Control.Feedback>
                     </Form.Group>
 
-                    <Form.Group className="mb-3">
+                    <Form.Group className="mb-3" controlId="reg-email">
                       <Form.Label>אימייל</Form.Label>
                       <Form.Control
                         type="email"
                         name="email"
+                        dir="ltr"
+                        autoComplete="off"
                         value={values.email}
                         onChange={handleChange}
                         onBlur={handleBlur}
-                        isInvalid={touched.email && errors.email}
+                        isInvalid={Boolean(touched.email && errors.email)}
                       />
                       <Form.Control.Feedback type="invalid">
                         {errors.email}
                       </Form.Control.Feedback>
                     </Form.Group>
 
-                    <Form.Group className="mb-3">
+                    <Form.Group className="mb-3" controlId="reg-password">
                       <Form.Label>סיסמה</Form.Label>
                       <Form.Control
                         type="password"
                         name="password"
+                        dir="ltr"
+                        autoComplete="new-password"
                         value={values.password}
                         onChange={handleChange}
                         onBlur={handleBlur}
-                        isInvalid={touched.password && errors.password}
+                        isInvalid={Boolean(touched.password && errors.password)}
                       />
                       <Form.Control.Feedback type="invalid">
                         {errors.password}
                       </Form.Control.Feedback>
                     </Form.Group>
 
-                    <Form.Group className="mb-4">
+                    <Form.Group className="mb-4" controlId="reg-role">
                       <Form.Label>תפקיד</Form.Label>
                       <Form.Select
                         name="role"
@@ -151,9 +154,7 @@ const Register = () => {
               </Formik>
             </Card.Body>
           </Card>
-        </Col>
-      </Row>
-    </Container>
+    </div>
   );
 };
 

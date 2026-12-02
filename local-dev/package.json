@@ -1,0 +1,11 @@
+{
+  "name": "amana-local-dev",
+  "private": true,
+  "description": "הרצה מקומית בטוחה: שרת + מסד נתונים זמני בזיכרון + ה-frontend. לא מתחבר לענן.",
+  "scripts": {
+    "start": "node start.js"
+  },
+  "dependencies": {
+    "mongodb-memory-server": "^10.1.4"
+  }
+}

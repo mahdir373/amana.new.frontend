@@ -7,9 +7,25 @@ const AuthContext = createContext();
 
 export const useAuth = () => useContext(AuthContext);
 
+// הטוקן מהשרת לא כולל את שם המשתמש, לכן שומרים את השם שמגיע בתשובת ההתחברות
+const NAME_KEY = 'userFullName';
+const withName = (decoded) => ({ ...decoded, fullName: decoded.fullName || localStorage.getItem(NAME_KEY) || '' });
+
+// קריאת הטוקן השמור כבר ברינדור הראשון – כך רענון דף לא זורק משתמש מחובר למסך ההתחברות
+const readStoredUser = () => {
+  try {
+    const token = localStorage.getItem('token');
+    if (!token) return null;
+    const decoded = jwtDecode(token);
+    return decoded.exp * 1000 > Date.now() ? withName(decoded) : null;
+  } catch {
+    return null;
+  }
+};
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [user, setUser] = useState(readStoredUser);
+  const [isAuthenticated, setIsAuthenticated] = useState(() => readStoredUser() !== null);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
 
@@ -26,7 +42,7 @@ export const AuthProvider = ({ children }) => {
           logout();
         } else {
           // Valid token
-          setUser(decodedToken);
+          setUser(withName(decodedToken));
           setIsAuthenticated(true);
         }
       } catch (error) {
@@ -35,16 +51,18 @@ export const AuthProvider = ({ children }) => {
       }
     }
     setIsLoading(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const login = async (credentials) => {
     try {
       setIsLoading(true);
       const response = await authService.login(credentials);
-      const { token } = response.data;
-      
+      const { token, fullName } = response.data;
+
       localStorage.setItem('token', token);
-      const decodedToken = jwtDecode(token);
+      if (fullName) localStorage.setItem(NAME_KEY, fullName);
+      const decodedToken = withName(jwtDecode(token));
       setUser(decodedToken);
       setIsAuthenticated(true);
       
@@ -68,6 +86,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem(NAME_KEY);
     setUser(null);
     setIsAuthenticated(false);
     navigate('/login');
