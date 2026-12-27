@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { Form, Button, InputGroup } from 'react-bootstrap';
 import { FaPlus, FaTimes } from 'react-icons/fa';
+import { compressImage } from '../../utils/compressImage';
 
 const pad2 = (n) => String(n).padStart(2, '0');
 export const toHHMM = (d) => (d instanceof Date ? `${pad2(d.getHours())}:${pad2(d.getMinutes())}` : '');
@@ -160,14 +161,22 @@ const DOC_TYPES = [
   'image/gif',
 ];
 
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
+// יש דפדפנים שלא מזהים את סוג הקובץ (בעיקר HEIC) – ואז בודקים לפי הסיומת
+const isSupportedPhoto = (f) =>
+  f.type ? PHOTO_TYPES.includes(f.type) : /\.(jpe?g|png|webp|hei[cf])$/i.test(f.name);
+
+export const PHOTO_ACCEPT = 'image/*,.heic,.heif';
+export const PHOTO_HELP_TEXT = 'JPEG, PNG, WebP או HEIC, עד 25MB לתמונה. התמונות מוקטנות אוטומטית לפני ההעלאה.';
+
 export const DOCUMENT_ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.gif';
 
 export const validateFiles = (files, kind) => {
-  const max = kind === 'photo' ? 5 * MB : 10 * MB;
+  const max = kind === 'photo' ? 25 * MB : 10 * MB;
   const accepted = [];
   const rejected = [];
   files.forEach((f) => {
-    const typeOk = kind === 'photo' ? f.type.startsWith('image/') : DOC_TYPES.includes(f.type);
+    const typeOk = kind === 'photo' ? isSupportedPhoto(f) : DOC_TYPES.includes(f.type);
     if (!typeOk) rejected.push(`${f.name} – סוג קובץ לא נתמך`);
     else if (f.size > max) rejected.push(`${f.name} – גדול מ-${max / MB}MB`);
     else accepted.push(f);
@@ -176,3 +185,49 @@ export const validateFiles = (files, kind) => {
 };
 
 export const MAX_FILES_PER_UPLOAD = 10;
+
+/* ---------- הכנת תמונות להעלאה ---------- */
+// כל התמונות נשלחות בבקשה אחת עם הדוח, לכן יש מגבלת כמות (זהה למגבלה בשרת)
+export const MAX_PHOTOS_PER_SAVE = 20;
+
+// בודק ומכווץ תמונות אחת-אחת (כדי לא להעמיס על הזיכרון בטלפון).
+// תמונה שנכשלה לא מתווספת, ובשום מקרה לא מוחזר הקובץ המקורי.
+export const preparePhotos = async (files, existingCount) => {
+  const { accepted, rejected } = validateFiles(files, 'photo');
+  const room = Math.max(0, MAX_PHOTOS_PER_SAVE - existingCount);
+  if (accepted.length > room) {
+    rejected.push(`אפשר לצרף עד ${MAX_PHOTOS_PER_SAVE} תמונות בכל שמירה. ${accepted.length - room} תמונות לא נוספו.`);
+  }
+  const photos = [];
+  for (const file of accepted.slice(0, room)) {
+    try {
+      photos.push(await compressImage(file));
+    } catch (err) {
+      console.error('שגיאה בכיווץ תמונה:', err);
+      rejected.push(`${file.name} – עיבוד התמונה נכשל והיא לא נוספה. אפשר לנסות שוב או לבחור תמונה אחרת.`);
+    }
+  }
+  return { photos, rejected };
+};
+
+// הודעת שגיאה בעברית כששמירת דוח עם תמונות נכשלת
+export const photoSaveErrorMessage = (err) => {
+  const status = err.response?.status;
+  if (status === 502) return 'העלאת התמונות נכשלה. הדו"ח לא נשמר, והפרטים נשארו בטופס. אפשר לנסות שוב.';
+  // אין תשובה או שגיאת שרת כללית – לא בטוח שהדוח לא נשמר
+  if (!err.response || status >= 500) {
+    return 'לא התקבל אישור שמירה מהשרת. הפרטים והתמונות נשארו בטופס. לפני ניסיון נוסף כדאי לבדוק ברשימת הדוחות אם הדו"ח כבר נשמר.';
+  }
+  if (status === 413) return 'התמונות גדולות מדי לשרת. הדו"ח לא נשמר. יש להסיר חלק מהתמונות ולנסות שוב.';
+  if (status === 415) return 'סוג קובץ לא נתמך. הדו"ח לא נשמר.';
+  return null;
+};
+
+// בלי תמונות – אותו JSON כמו תמיד. עם תמונות – הכל בבקשה אחת, כדי שהדוח יישמר רק אם כולן עלו.
+export const buildLogPayload = (fields, photos) => {
+  if (photos.length === 0) return fields;
+  const fd = new FormData();
+  Object.entries(fields).forEach(([key, value]) => fd.append(key, value));
+  photos.forEach((p) => fd.append('photos', p));
+  return fd;
+};

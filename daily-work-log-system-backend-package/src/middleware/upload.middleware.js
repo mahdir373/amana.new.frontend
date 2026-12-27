@@ -9,7 +9,7 @@ const photoFilter = (req, file, cb) => {
   if (file.mimetype.startsWith('image/')) {
     cb(null, true);
   } else {
-    cb(new Error('Only image files are allowed!'), false);
+    cb(Object.assign(new Error('Only image files are allowed!'), { status: 415 }), false);
   }
 };
 
@@ -56,7 +56,7 @@ const uploadDocuments = multer({
 const combinedUpload = multer({
   storage: memoryStorage,      // ⬅️ גם כאן רק בזיכרון
   fileFilter: (req, file, cb) => {
-    if (file.fieldname === 'workPhotos') {
+    if (file.fieldname === 'workPhotos' || file.fieldname === 'photos') {
       return photoFilter(req, file, cb);
     } else if (file.fieldname === 'deliveryCertificate') {
       return documentFilter(req, file, cb);
@@ -71,7 +71,8 @@ const combinedUpload = multer({
 // 📌 שדות מרובים בטופס אחד
 const uploadFields = combinedUpload.fields([
   { name: 'deliveryCertificate', maxCount: 1 },
-  { name: 'workPhotos', maxCount: 10 }  // או כמה שאתה רוצה
+  { name: 'workPhotos', maxCount: 10 },  // או כמה שאתה רוצה
+  { name: 'photos', maxCount: 20 } // 20 × 1.5MB (אחרי כיווץ) – מתחת למגבלת 32MB לבקשה ב-Cloud Run
 ]);
 
 // ✅ ייצוא יחיד ומסודר

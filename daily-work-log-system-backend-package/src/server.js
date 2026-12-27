@@ -2,6 +2,7 @@ require('dotenv').config();
 
 const express = require('express');
 const mongoose = require('mongoose');
+const multer = require('multer');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
@@ -90,7 +91,13 @@ app.use((req, res) => {
 
 app.use((err, req, res, next) => {
   console.error('🔥 Server error:', err.stack);
-  res.status(500).json({
+
+  // שגיאות העלאת קבצים הן שגיאות של הבקשה (4xx) ולא של השרת
+  let status = 500;
+  if (err instanceof multer.MulterError) status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+  else if (err.status === 415) status = 415;
+
+  res.status(status).json({
     message: err.message || 'Something went wrong on the server',
   });
 });

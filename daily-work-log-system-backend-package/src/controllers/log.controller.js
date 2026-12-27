@@ -1,6 +1,7 @@
 const DailyLog = require('../models/dailyLog.model');
 const { validationResult } = require('express-validator');
 const notificationController = require('./notification.controller');
+const { uploadPhotosBeforeSave, removeUploadedPhotos } = require('./upload.controller');
 const PDFDocument = require('pdfkit');
 const moment = require('moment');
 const mongoose = require('mongoose');
@@ -114,6 +115,8 @@ exports.getLogById = async (req, res) => {
 exports.createLog = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
+  let photos = [];
+  let commitStarted = false;
 
   try {
     const errors = validationResult(req);
@@ -181,10 +184,18 @@ exports.createLog = async (req, res) => {
       photos: [],
     });
 
+    // 📷 קודם מעלים את כל התמונות, ורק אם כולן הצליחו שומרים את הדוח
+    if (req.files?.photos?.length) {
+      await newLog.validate();
+      photos = await uploadPhotosBeforeSave(req.files.photos);
+      newLog.photos = photos;
+    }
+
     // 💾 שמירה עם session
     const savedLog = await newLog.save({ session });
 
     // ✅ הכל עבר – מאשרים
+    commitStarted = true;
     await session.commitTransaction();
     session.endSession();
 
@@ -192,12 +203,14 @@ exports.createLog = async (req, res) => {
 
   } catch (error) {
     // ❌ כל שגיאה → ביטול מוחלט
-    await session.abortTransaction();
+    if (session.inTransaction()) await session.abortTransaction();
     session.endSession();
+    // אם ה-commit כבר התחיל ייתכן שהדוח נשמר – לא מוחקים לו את התמונות
+    if (!commitStarted) await removeUploadedPhotos(photos);
 
     console.error('❌ Log creation failed:', error.message);
 
-    return res.status(400).json({
+    return res.status(error.status || (commitStarted ? 500 : 400)).json({
       message: 'Log was NOT saved. Fix the error and try again.',
       error: error.message,
     });
@@ -208,6 +221,7 @@ exports.createLog = async (req, res) => {
 
 // Update a log — Manager or Team Leader
 exports.updateLog = async (req, res) => {
+  let photos = [];
   try {
     // בדיקת שדות תקינים
     const errors = validationResult(req);
@@ -289,16 +303,29 @@ if (
       });
     }
 
+    // 📷 קודם מעלים את כל התמונות החדשות, ורק אם כולן הצליחו מעדכנים את הדוח
+    if (req.files?.photos?.length) {
+      photos = await uploadPhotosBeforeSave(req.files.photos);
+      updateData.$push = { photos: { $each: photos } };
+    }
+
     // שמירה של הדוח לאחר עדכון
     const updatedLog = await DailyLog.findByIdAndUpdate(req.params.id, updateData, {
       new: true,
       runValidators: true
     });
 
+    if (!updatedLog && photos.length) {
+      await removeUploadedPhotos(photos);
+      return res.status(404).json({ message: 'Log not found' });
+    }
+
     return res.status(200).json(updatedLog);
   } catch (error) {
     console.error('❌ Error while updating log:', error);
-    return res.status(500).json({ message: error.message || 'Error updating the log' });
+    // שגיאת ולידציה = הדוח בוודאות לא עודכן. בשגיאה אחרת ייתכן שכן, ולכן לא מוחקים תמונות.
+    if (['ValidationError', 'CastError'].includes(error.name)) await removeUploadedPhotos(photos);
+    return res.status(error.status || 500).json({ message: error.message || 'Error updating the log' });
   }
 };
 
