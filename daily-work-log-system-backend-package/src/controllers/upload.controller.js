@@ -45,6 +45,49 @@ const uploadToGCS = (file, folder) => {
 };
 
 /**
+ * מחיקת תמונות שהועלו כשהדוח בסוף לא נשמר (כדי לא להשאיר קבצים יתומים)
+ */
+const removeUploadedPhotos = async (photos) => {
+  const results = await Promise.allSettled(
+    photos.map((p) => bucket.file(p.storagePath).delete({ ignoreNotFound: true }))
+  );
+  results
+    .filter((r) => r.status === 'rejected')
+    .forEach((r) => console.warn('GCS cleanup error:', r.reason?.message));
+};
+exports.removeUploadedPhotos = removeUploadedPhotos;
+
+/**
+ * מעלה את כל התמונות ל-GCS לפני שמירת הדוח. הכל או כלום:
+ * אם העלאה אחת נכשלת – מוחקים את אלה שהצליחו וזורקים שגיאה עם status 502.
+ */
+exports.uploadPhotosBeforeSave = async (files = []) => {
+  const results = await Promise.allSettled(files.map((file) => uploadToGCS(file, 'photos')));
+
+  const photos = [];
+  results.forEach((r, i) => {
+    if (r.status !== 'fulfilled') return;
+    photos.push({
+      path: r.value.publicUrl,
+      storagePath: r.value.storagePath,
+      originalName: files[i].originalname,
+      uploadedAt: new Date(),
+    });
+  });
+
+  const failed = results.find((r) => r.status === 'rejected');
+  if (failed) {
+    console.error('Photo upload to GCS failed:', failed.reason);
+    await removeUploadedPhotos(photos);
+    const error = new Error('העלאת התמונות נכשלה. הדו"ח לא נשמר, אפשר לנסות שוב.');
+    error.status = 502;
+    throw error;
+  }
+
+  return photos;
+};
+
+/**
  * 📷 Upload Photos
  */
 exports.uploadPhotos = async (req, res) => {

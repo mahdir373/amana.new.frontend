@@ -5,15 +5,18 @@ import moment from 'moment';
 import { FaSave } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import DatePicker from 'react-datepicker';
-import { logService, fileService } from '../../services/apiService';
+import { logService } from '../../services/apiService';
 import { PageHeader } from '../../components/common/UiKit';
 import {
   TimeSelect,
   EmployeesInput,
   NewPhotoPreviews,
   buildTimes,
-  validateFiles,
-  MAX_FILES_PER_UPLOAD,
+  preparePhotos,
+  photoSaveErrorMessage,
+  buildLogPayload,
+  PHOTO_ACCEPT,
+  PHOTO_HELP_TEXT,
 } from '../../components/logs/LogFormFields';
 
 const todayAt = (h) => new Date(new Date().setHours(h, 0, 0, 0));
@@ -39,10 +42,22 @@ const CreateDailyLog = () => {
     workDescription: '',
   });
   const [photos, setPhotos] = useState([]);
+  const [processingPhotos, setProcessingPhotos] = useState(false);
 
   const set = (field) => (value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
     setErrors((prev) => ({ ...prev, [field]: undefined }));
+  };
+
+  const addPhotos = async (files) => {
+    setProcessingPhotos(true);
+    try {
+      const { photos: ready, rejected } = await preparePhotos(files, photos.length);
+      rejected.forEach((m) => toast.error(m));
+      setPhotos((prev) => [...prev, ...ready]);
+    } finally {
+      setProcessingPhotos(false);
+    }
   };
 
   const times = buildTimes(form.date, form.startTime, form.endTime);
@@ -60,6 +75,7 @@ const CreateDailyLog = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (saving || processingPhotos) return;
     setError('');
     if (!validate()) {
       toast.error('יש לתקן את השדות המסומנים');
@@ -67,22 +83,23 @@ const CreateDailyLog = () => {
     }
 
     setSaving(true);
-    let logId;
     try {
-      const createRes = await logService.createLog({
+      const fields = {
         date: new Date(form.date).toISOString(),
         project: form.project.trim(),
         employees: JSON.stringify(form.employees.map((x) => x.trim()).filter(Boolean)),
         startTime: times.start.toISOString(),
         endTime: times.end.toISOString(),
         workDescription: form.workDescription.trim(),
-      });
-      logId = createRes.data?._id || createRes.data?.id;
+      };
+      const createRes = await logService.createLog(buildLogPayload(fields, photos));
+      const logId = createRes.data?._id || createRes.data?.id;
       if (!logId) throw new Error('Log ID is missing in createLog response');
     } catch (err) {
       console.error('שגיאה ביצירת דו"ח:', err);
       const errs = err.response?.data?.errors;
       const msg =
+        (photos.length > 0 && photoSaveErrorMessage(err)) ||
         err.response?.data?.error ||
         err.response?.data?.message ||
         (Array.isArray(errs) && errs[0]?.msg) ||
@@ -93,22 +110,9 @@ const CreateDailyLog = () => {
       return;
     }
 
-    // הדוח נשמר. אם העלאת תמונות נכשלת – מודיעים ושולחים לעריכה כדי לנסות שוב.
-    try {
-      for (let i = 0; i < photos.length; i += MAX_FILES_PER_UPLOAD) {
-        const fd = new FormData();
-        photos.slice(i, i + MAX_FILES_PER_UPLOAD).forEach((p) => fd.append('photos', p));
-        await fileService.uploadPhoto(logId, fd);
-      }
-      toast.success('דו"ח עבודה יומי נוצר בהצלחה');
-      navigate('/');
-    } catch (err) {
-      console.error('שגיאה בהעלאת תמונות:', err);
-      toast.warning('הדו"ח נשמר, אבל העלאת התמונות נכשלה. אפשר להוסיף אותן בעריכה.');
-      navigate(`/edit-log/${logId}`);
-    } finally {
-      setSaving(false);
-    }
+    toast.success('דו"ח עבודה יומי נוצר בהצלחה');
+    navigate('/');
+    setSaving(false);
   };
 
   return (
@@ -201,16 +205,15 @@ const CreateDailyLog = () => {
               <Form.Label>צרף תמונות</Form.Label>
               <Form.Control
                 type="file"
-                accept="image/*"
+                accept={PHOTO_ACCEPT}
                 multiple
+                disabled={saving || processingPhotos}
                 onChange={(e) => {
-                  const { accepted, rejected } = validateFiles(Array.from(e.target.files || []), 'photo');
-                  rejected.forEach((m) => toast.warning(m));
-                  setPhotos((prev) => [...prev, ...accepted]);
+                  addPhotos(Array.from(e.target.files || []));
                   e.target.value = '';
                 }}
               />
-              <Form.Text>תמונות בלבד, עד 5MB לתמונה.</Form.Text>
+              <Form.Text aria-live="polite">{processingPhotos ? 'מעבד תמונות...' : PHOTO_HELP_TEXT}</Form.Text>
             </Form.Group>
             <NewPhotoPreviews files={photos} onRemove={(i) => setPhotos((p) => p.filter((_, idx) => idx !== i))} />
 
@@ -218,7 +221,7 @@ const CreateDailyLog = () => {
               <Button variant="outline-secondary" onClick={() => navigate('/')} disabled={saving}>
                 ביטול
               </Button>
-              <Button variant="success" type="submit" disabled={saving}>
+              <Button variant="success" type="submit" disabled={saving || processingPhotos}>
                 <FaSave aria-hidden="true" /> {saving ? 'שומר...' : 'שמור דו"ח'}
               </Button>
             </div>

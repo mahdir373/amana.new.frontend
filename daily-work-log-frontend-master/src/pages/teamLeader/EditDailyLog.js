@@ -14,6 +14,11 @@ import {
   NewPhotoPreviews,
   buildTimes,
   validateFiles,
+  preparePhotos,
+  photoSaveErrorMessage,
+  buildLogPayload,
+  PHOTO_ACCEPT,
+  PHOTO_HELP_TEXT,
   DOCUMENT_ACCEPT,
   MAX_FILES_PER_UPLOAD,
 } from '../../components/logs/LogFormFields';
@@ -47,6 +52,7 @@ const EditDailyLog = () => {
   const [removedPhotoIds, setRemovedPhotoIds] = useState([]);
   const [removedDocIds, setRemovedDocIds] = useState([]);
   const [newPhotos, setNewPhotos] = useState([]);
+  const [processingPhotos, setProcessingPhotos] = useState(false);
   const [newDocs, setNewDocs] = useState([]);
   const [docType, setDocType] = useState('');
 
@@ -124,6 +130,17 @@ const EditDailyLog = () => {
     setter((prev) => [...prev, ...accepted]);
   };
 
+  const addPhotos = async (files) => {
+    setProcessingPhotos(true);
+    try {
+      const { photos, rejected } = await preparePhotos(files, newPhotos.length);
+      rejected.forEach((msg) => toast.error(msg));
+      setNewPhotos((prev) => [...prev, ...photos]);
+    } finally {
+      setProcessingPhotos(false);
+    }
+  };
+
   const validate = () => {
     const next = {};
     if (!form.date || isNaN(new Date(form.date))) next.date = 'יש לבחור תאריך';
@@ -140,6 +157,7 @@ const EditDailyLog = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (saving || processingPhotos) return;
     setSaveError('');
     if (!validate()) {
       toast.error('יש לתקן את השדות המסומנים');
@@ -150,18 +168,29 @@ const EditDailyLog = () => {
     const problems = [];
 
     try {
-      // 1. עדכון השדות. לא שולחים status – הסטטוס של הדוח נשמר כמו שהוא.
-      await logService.updateLog(id, {
+      // 1. עדכון השדות יחד עם התמונות החדשות – השרת שומר רק אם כל התמונות עלו.
+      // לא שולחים status – הסטטוס של הדוח נשמר כמו שהוא.
+      const fields = {
         date: new Date(form.date).toISOString(),
         project: form.project.trim(),
         employees: JSON.stringify(form.employees.map((x) => x.trim()).filter(Boolean)),
         startTime: times.start.toISOString(),
         endTime: times.end.toISOString(),
         workDescription: form.workDescription.trim(),
-      });
+      };
+      const { data } = await logService.updateLog(id, buildLogPayload(fields, newPhotos));
+      if (newPhotos.length > 0) {
+        // התמונות כבר שמורות – מנקים אותן כדי ששמירה חוזרת לא תעלה אותן שוב
+        setLog((prev) => ({ ...prev, photos: data.photos }));
+        setNewPhotos([]);
+      }
     } catch (err) {
       console.error(err);
-      const msg = err.response?.data?.message || err.response?.data?.errors?.[0]?.msg || 'עדכון הדו״ח נכשל';
+      const msg =
+        (newPhotos.length > 0 && photoSaveErrorMessage(err)) ||
+        err.response?.data?.message ||
+        err.response?.data?.errors?.[0]?.msg ||
+        'עדכון הדו״ח נכשל';
       setSaveError(msg);
       toast.error(msg);
       setSaving(false);
@@ -184,16 +213,7 @@ const EditDailyLog = () => {
       }
     }
 
-    // 3. העלאת קבצים חדשים (השרת מקבל עד 10 בכל בקשה)
-    for (const group of chunk(newPhotos, MAX_FILES_PER_UPLOAD)) {
-      try {
-        const fd = new FormData();
-        group.forEach((f) => fd.append('photos', f));
-        await fileService.uploadPhoto(id, fd);
-      } catch (err) {
-        problems.push('העלאת תמונות נכשלה');
-      }
-    }
+    // 3. העלאת מסמכים חדשים (השרת מקבל עד 10 בכל בקשה)
     for (const group of chunk(newDocs, MAX_FILES_PER_UPLOAD)) {
       try {
         const fd = new FormData();
@@ -386,13 +406,14 @@ const EditDailyLog = () => {
               <Form.Control
                 type="file"
                 multiple
-                accept="image/*"
+                accept={PHOTO_ACCEPT}
+                disabled={saving || processingPhotos}
                 onChange={(e) => {
-                  addFiles('photo', e.target.files, setNewPhotos);
+                  addPhotos(Array.from(e.target.files || []));
                   e.target.value = '';
                 }}
               />
-              <Form.Text>תמונות בלבד, עד 5MB לתמונה.</Form.Text>
+              <Form.Text aria-live="polite">{processingPhotos ? 'מעבד תמונות...' : PHOTO_HELP_TEXT}</Form.Text>
             </Form.Group>
             <NewPhotoPreviews
               files={newPhotos}
@@ -517,7 +538,7 @@ const EditDailyLog = () => {
           <Button variant="outline-secondary" onClick={() => navigate(detailsPath)} disabled={saving}>
             ביטול
           </Button>
-          <Button type="submit" variant="success" disabled={saving}>
+          <Button type="submit" variant="success" disabled={saving || processingPhotos}>
             <FaSave aria-hidden="true" />
             {saving ? 'שומר...' : hasChangesToFiles ? 'שמירת כל השינויים' : 'שמירה'}
           </Button>
